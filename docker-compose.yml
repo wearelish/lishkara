@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: lishkara_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lishkara_password_2024
+      POSTGRES_DB: lishkara_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - lishkara_network
+
+  # Backend API
+  backend:
+    build: ./backend
+    container_name: lishkara_backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: lishkara_db
+      DB_USER: postgres
+      DB_PASSWORD: lishkara_password_2024
+    depends_on:
+      - postgres
+    networks:
+      - lishkara_network
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  # Frontend
+  frontend:
+    build: ./frontend
+    container_name: lishkara_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:5000/api
+    depends_on:
+      - backend
+    networks:
+      - lishkara_network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  lishkara_network:
+    driver: bridge
